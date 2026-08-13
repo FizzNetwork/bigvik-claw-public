@@ -1,4 +1,4 @@
-name: Release Build (Win + Mac + Linux)
+﻿name: Release Build (Win + Mac + Linux)
 
 # Tag a release: git tag v8.9.144-beta1 && git push origin v8.9.144-beta1
 # This workflow runs on each platform, builds the installer, and uploads it to
@@ -56,5 +56,5 @@ jobs:
             dist/*.zip
             dist/latest*.yml
           draft: false
-          prerelease: true
+          prerelease: false
           fail_on_unmatched_files: false
