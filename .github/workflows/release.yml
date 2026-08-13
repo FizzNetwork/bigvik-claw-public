@@ -1,0 +1,60 @@
+name: Release Build (Win + Mac + Linux)
+
+# Tag a release: git tag v8.9.144-beta1 && git push origin v8.9.144-beta1
+# This workflow runs on each platform, builds the installer, and uploads it to
+# the matching GitHub Release. First run creates a draft release; assets attach
+# to it as each OS finishes.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # needed to create/upload the GitHub Release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          - os: macos-latest
+            platform: mac
+          - os: ubuntu-latest
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (${{ matrix.platform }})
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --${{ matrix.platform }} --publish never
+
+      - name: Upload artifacts to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.dmg
+            dist/*.deb
+            dist/*.zip
+            dist/latest*.yml
+          draft: false
+          prerelease: true
+          fail_on_unmatched_files: false

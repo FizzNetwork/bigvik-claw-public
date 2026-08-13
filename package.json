@@ -30,7 +30,6 @@
     "directories": {
       "output": "dist"
     },
-    "artifactName": "BigVik Setup v${version}.exe",
     "files": [
       "main.js",
       "viki-shared.js",
@@ -48,18 +47,21 @@
     "win": {
       "target": "nsis",
       "icon": "app/vik.ico",
+      "artifactName": "BigVik-Setup-v${version}.${ext}",
       "signtoolOptions": {
         "publisherName": "FizzNetWork.xyz"
       }
     },
     "linux": {
-      "target": "AppImage",
-      "icon": "app/vik.jpg",
+      "target": ["AppImage"],
+      "icon": "app/vik.png",
+      "artifactName": "BigVik-v${version}-linux-x64.${ext}",
       "category": "Utility"
     },
     "mac": {
-      "target": "dir",
-      "icon": "app/vik.jpg",
+      "target": ["dmg"],
+      "icon": "app/vik.png",
+      "artifactName": "BigVik-v${version}-mac-${arch}.${ext}",
       "category": "public.app-category.productivity"
     },
     "nsis": {
