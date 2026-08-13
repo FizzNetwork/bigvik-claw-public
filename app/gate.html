@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BigVik — Access Gate</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#07070d;color:#eeeef8;font-family:'Space Mono',monospace;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden;padding:14px 0 0;}
+/* Brand bar */
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:10px;}
+.brand-logo{width:38px;height:38px;border-radius:50%;border:2px solid #d4a843;object-fit:cover;box-shadow:0 0 14px rgba(212,168,67,0.4);}
+.brand-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,#f0c96a,#d4a843);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.brand-sub{font-size:10px;color:#8a6820;letter-spacing:0.3em;text-transform:uppercase;margin-top:1px;}
+/* HUD bar */
+.hud{display:flex;align-items:center;gap:18px;font-size:13px;letter-spacing:0.12em;margin-bottom:8px;border:1px solid #252538;background:#0f0f1a;border-radius:6px;padding:8px 16px;}
+.hud-score{color:#d4a843;}.hud-goal{color:#4a4a6a;}.hud-wave{color:#00d4ff;}.hud-hp{color:#ff4466;letter-spacing:0.05em;}
+/* Canvas wrapper */
+#canvas-wrap{position:relative;border:1px solid #252538;border-radius:4px;overflow:hidden;background:#000;}
+#gameCanvas{display:block;}
+/* Controls hint */
+.controls{font-size:11px;color:#4a4a6a;letter-spacing:0.18em;margin-top:7px;}
+/* Overlays */
+.overlay{position:absolute;inset:0;background:rgba(7,7,13,0.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;backdrop-filter:blur(4px);}
+.overlay.hidden{display:none;}
+.overlay h2{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;}
+.overlay p{font-size:13px;color:#9090b8;max-width:340px;text-align:center;line-height:1.6;}
+.ov-score{font-size:15px;color:#d4a843;letter-spacing:0.1em;}
+.ov-logo{width:64px;height:64px;border-radius:50%;border:2px solid #d4a843;object-fit:cover;margin-bottom:6px;box-shadow:0 0 18px rgba(212,168,67,0.35);animation:vikPulse 3s ease-in-out infinite;}
+@keyframes vikPulse{0%,100%{box-shadow:0 0 18px rgba(212,168,67,0.35)}50%{box-shadow:0 0 30px rgba(212,168,67,0.6),0 0 60px rgba(108,47,255,0.2)}}
+/* Buttons */
+.gate-btn{background:linear-gradient(135deg,#6c2fff,#4a20cc);border:none;color:#fff;font-family:'Space Mono',monospace;font-size:13px;font-weight:700;letter-spacing:0.1em;padding:10px 22px;border-radius:5px;cursor:pointer;transition:filter 0.12s;text-transform:uppercase;}.gate-btn:hover{filter:brightness(1.2);}
+.gate-btn.secondary{background:transparent;border:1px solid #252538;color:#9090b8;}.gate-btn.secondary:hover{border-color:#d4a843;color:#d4a843;}
+/* Code input */
+.code-row{display:flex;align-items:center;gap:0;background:#0f0f1a;border:1px solid #252538;border-radius:6px;overflow:hidden;transition:border-color 0.15s;}.code-row:focus-within{border-color:#6c2fff;}
+.code-pfx{font-size:15px;font-weight:700;color:#d4a843;padding:10px 10px;background:#161626;border-right:1px solid #252538;user-select:none;}
+#codeInput{background:transparent;border:none;outline:none;color:#eeeef8;font-family:'Space Mono',monospace;font-size:15px;font-weight:700;letter-spacing:0.18em;padding:10px 12px;width:130px;text-transform:uppercase;}
+#codeInput::placeholder{color:#3a3a5a;letter-spacing:0.08em;font-weight:400;}
+.code-err{font-size:12px;color:#ff4466;letter-spacing:0.1em;min-height:16px;}
+.code-hint{font-size:11px;color:#4a4a6a;letter-spacing:0.12em;}
+/* Progress bar toward score goal */
+.progress-wrap{width:300px;position:relative;margin:2px 0;}
+.progress-bg{height:4px;background:#161626;border-radius:2px;width:100%;}
+.progress-fill{height:4px;background:linear-gradient(90deg,#6c2fff,#d4a843);border-radius:2px;width:0%;transition:width 0.3s;}
+.progress-label{font-size:11px;color:#4a4a6a;letter-spacing:0.12em;text-align:center;margin-top:3px;}
+/* Session badge */
+.session-badge{font-size:11px;color:#00e599;border:1px solid rgba(0,229,153,0.3);padding:5px 10px;border-radius:3px;letter-spacing:0.12em;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.shake{animation:shake 0.35s ease;}
+/* Option tabs */
+.opt-tabs{display:flex;gap:6px;margin:4px 0 2px;}
+.opt-tab{background:transparent;border:1px solid #252538;color:#4a4a6a;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.12em;padding:7px 12px;border-radius:4px;cursor:pointer;transition:all 0.12s;text-transform:uppercase;}
+.opt-tab:hover{border-color:#6c2fff;color:#9090b8;}
+.opt-tab.active{border-color:#d4a843;color:#d4a843;background:rgba(212,168,67,0.08);}
+.opt-panel{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
+.opt-panel.hidden{display:none;}
+.opt-desc{font-size:12px;color:#6060a0;max-width:320px;text-align:center;line-height:1.5;margin:0;}
+.time-badge{font-size:20px;font-weight:700;color:#d4a843;letter-spacing:0.08em;margin:2px 0;}
+.time-label{font-size:11px;color:#4a4a6a;letter-spacing:0.15em;}
+</style>
+</head>
+<body>
+
+<div class="brand">
+  <img class="brand-logo" src="vik.jpg" alt="BigVik">
+  <div>
+    <div class="brand-name">BigVik AI</div>
+    <div class="brand-sub">Access Gate · v2.3</div>
+  </div>
+</div>
+
+<div class="hud">
+  <span class="hud-score" id="hudScore">SCORE: 000000</span>
+  <span class="hud-goal"  id="hudGoal">GOAL: 000750</span>
+  <span class="hud-wave"  id="hudWave">WAVE 1</span>
+  <span class="hud-hp"    id="hudHp">♥ ♥ ♥</span>
+</div>
+
+<div id="canvas-wrap">
+  <canvas id="gameCanvas" width="780" height="460"></canvas>
+
+  <!-- v2.4.1: Game picker overlay -->
+  <div class="overlay" id="ovPicker" style="gap:14px;">
+    <img class="ov-logo" src="vik.jpg" alt="BigVik">
+    <h2 style="color:#d4a843;font-size:20px;letter-spacing:0.12em;">CHOOSE YOUR GAME</h2>
+    <p style="color:#9090b8;font-size:12px;max-width:360px;">Score 750 pts to unlock BigVik. Pick your challenge.</p>
+    <div style="display:flex;gap:14px;margin-top:4px;">
+      <button class="gate-btn" id="pickGame1" style="min-width:160px;padding:14px 18px;">
+        <span style="display:block;font-size:16px;letter-spacing:0.1em;">SPACE INVADERS</span>
+        <span style="display:block;font-size:10px;color:#9090b8;margin-top:4px;letter-spacing:0.06em;">Classic · ← → Shoot ↑</span>
+      </button>
+      <button class="gate-btn" id="pickGame2" style="min-width:160px;padding:14px 18px;">
+        <span style="display:block;font-size:16px;letter-spacing:0.1em;">NEON DRIFT</span>
+        <span style="display:block;font-size:10px;color:#9090b8;margin-top:4px;letter-spacing:0.06em;">Side-scroller · WASD · 4-axis</span>
+      </button>
+    </div>
+    <!-- v2.4.2: Code entry right on the picker screen -->
+    <div style="border-top:1px solid #252538;padding-top:10px;width:100%;max-width:380px;text-align:center;">
+      <button id="togglePickerCode" style="background:none;border:none;color:#9090b8;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:0.14em;cursor:pointer;padding:6px 12px;transition:color 0.15s;">HAVE A CODE? ▾</button>
+      <div id="pickerCodePanel" style="display:none;margin-top:10px;">
+        <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px;">
+          <div class="code-row" style="flex:1;max-width:200px;">
+            <span class="code-pfx" id="pickerPfx">1UP–</span>
+            <input id="pickerCodeInput" type="text" maxlength="9" placeholder="XXXX-XXXX" spellcheck="false" autocomplete="off" style="background:transparent;border:none;outline:none;color:#eeeef8;font-family:'Space Mono',monospace;font-size:14px;font-weight:700;letter-spacing:0.15em;padding:9px 10px;width:110px;text-transform:uppercase;">
+          </div>
+          <button class="gate-btn" id="pickerCodeSubmit" style="font-size:12px;padding:9px 14px;">ACTIVATE ›</button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:4px;">
+          <button class="gate-btn secondary pickerTypeBtn" data-type="1up" style="font-size:10px;padding:5px 10px;border-color:#6c2fff;color:#6c2fff;">1UP CODE</button>
+          <button class="gate-btn secondary pickerTypeBtn" data-type="vik" style="font-size:10px;padding:5px 10px;">PRODUCT KEY</button>
+        </div>
+        <div class="code-err" id="pickerCodeErr" style="font-size:11px;min-height:14px;"></div>
+        <span class="code-hint" id="pickerCodeHint" style="font-size:10px;">1UP-XXXX-XXXX · Registers machine, game on each visit</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skip bar — appears when score goal is met, game keeps running -->
+  <div id="skipBar" class="hidden" style="position:absolute;top:8px;right:8px;z-index:5;text-align:right;">
+    <button class="gate-btn" id="btnSkip" style="font-size:12px;padding:7px 14px;letter-spacing:0.08em;">ENTER BIGVIK ›</button>
+    <div id="skipLabel" style="font-size:11px;color:#00e599;letter-spacing:0.14em;margin-top:3px;">● GOAL MET</div>
+  </div>
+
+  <!-- Game Over overlay -->
+  <div class="overlay hidden" id="ovGameOver">
+    <h2 style="color:#ff4466">GAME OVER</h2>
+    <div class="ov-score" id="ovFinalScore"></div>
+    <div class="progress-wrap">
+      <div class="progress-bg"><div class="progress-fill" id="ovProgress"></div></div>
+      <div class="progress-label" id="ovProgressLabel"></div>
+    </div>
+    <button class="gate-btn" id="btnRetry">↺ TRY AGAIN</button>
+  </div>
+
+  <!-- Score threshold reached — 3 options -->
+  <div class="overlay hidden" id="ovUnlock">
+    <img class="ov-logo" src="vik.jpg" alt="BigVik">
+    <h2 style="color:#d4a843" id="ovUnlockTitle">GOAL REACHED!</h2>
+    <p style="margin-bottom:4px">Choose how you want to access BigVik.</p>
+
+    <!-- Option tabs -->
+    <div class="opt-tabs">
+      <button class="opt-tab active" data-tab="free">FREE · 1HR</button>
+      <button class="opt-tab" data-tab="code1up">1UP CODE</button>
+      <button class="opt-tab" data-tab="prodkey">PRODUCT KEY</button>
+    </div>
+
+    <!-- Free session panel -->
+    <div class="opt-panel" id="panel-free">
+      <div class="time-badge" id="timeFree">1HR</div>
+      <div class="time-label">SESSION TIME EARNED</div>
+      <p class="opt-desc">Play to access. Session expires when your time runs out — come back and play again anytime.</p>
+      <button class="gate-btn" id="btnFree">CONTINUE FREE ›</button>
+    </div>
+
+    <!-- 1UP Code panel -->
+    <div class="opt-panel hidden" id="panel-code1up">
+      <p class="opt-desc">1UP community code. Permanently activates this machine — you still play the game on each visit.</p>
+      <div class="code-row" id="row1up">
+        <span class="code-pfx">1UP–</span>
+        <input id="inp1up" type="text" maxlength="9" placeholder="XXXX-XXXX" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="code-err" id="err1up"></div>
+      <button class="gate-btn" id="btn1up">UNLOCK WITH 1UP CODE ›</button>
+      <span class="code-hint">Format: 1UP-XXXX-XXXX · 1-use per machine</span>
+    </div>
+
+    <!-- Product Key panel -->
+    <div class="opt-panel hidden" id="panel-prodkey">
+      <p class="opt-desc">Commercial product key. Fully activates this machine — no game required on future launches.</p>
+      <div class="code-row" id="rowVik">
+        <span class="code-pfx">VIK–</span>
+        <input id="inpVik" type="text" maxlength="9" placeholder="XXXX-XXXX" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="code-err" id="errVik"></div>
+      <button class="gate-btn" id="btnVik">ACTIVATE PRODUCT KEY ›</button>
+      <span class="code-hint">Format: VIK-XXXX-XXXX · 1-use per machine</span>
+    </div>
+  </div>
+
+  <!-- Machine activated (product key) — returning user, skip game -->
+  <div class="overlay hidden" id="ovProdReturn">
+    <img class="ov-logo" src="vik.jpg" alt="BigVik">
+    <h2 style="color:#00e599">WELCOME BACK</h2>
+    <p>Licensed machine. Launching BigVik…</p>
+    <div class="session-badge">PRODUCT KEY · ACTIVE</div>
+  </div>
+
+  <!-- Machine activated (1UP code) — score met, session start -->
+  <div class="overlay hidden" id="ovSession">
+    <img class="ov-logo" src="vik.jpg" alt="BigVik">
+    <h2 style="color:#00e599">WELCOME BACK</h2>
+    <p>Score met. Starting your 1-hour session…</p>
+    <div class="session-badge">SESSION UNLOCKED · 60 MIN</div>
+    <button class="gate-btn" id="btnEnter">ENTER BIGVIK ›</button>
+  </div>
+</div>
+
+<div class="controls" id="controlsHint">GOAL: 750 pts = 1hr &nbsp;·&nbsp; +10 min per extra 500 &nbsp;·&nbsp; SKIP appears at goal</div>
+
+<script>
+// ================================================================
+// v2.4.2: SFX ENGINE — Ambient / Binaural / Agentic sound design
+// Web Audio API — no external files. Binaural beats, filtered noise,
+// reverb tails, stereo panning. Both games share: sfx.shoot(), etc.
+// ================================================================
+var sfx = (function() {
+  var _ctx = null;
+  var _vol = 0.3;
+  var _convolver = null; // reverb
+  var _ambient = null;   // ambient drone node
+
+  function ctx() {
+    if (!_ctx) {
+      _ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // Build impulse response for reverb tail
+      try {
+        var rate = _ctx.sampleRate;
+        var len = rate * 1.5;
+        var imp = _ctx.createBuffer(2, len, rate);
+        for (var ch = 0; ch < 2; ch++) {
+          var d = imp.getChannelData(ch);
+          for (var i = 0; i < len; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+          }
+        }
+        _convolver = _ctx.createConvolver();
+        _convolver.buffer = imp;
+        _convolver.connect(_ctx.destination);
+      } catch(e) {}
+    }
+    if (_ctx.state === 'suspended') _ctx.resume();
+    return _ctx;
+  }
+
+  // Binaural beat: two slightly detuned sine waves, one per ear
+  function binaural(baseFreq, beatHz, dur, vol) {
+    try {
+      var c = ctx();
+      var merger = c.createChannelMerger(2);
+      // Left ear
+      var oL = c.createOscillator(); var gL = c.createGain();
+      oL.type = 'sine'; oL.frequency.value = baseFreq;
+      gL.gain.setValueAtTime((vol || 0.15) * _vol, c.currentTime);
+      gL.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      oL.connect(gL); gL.connect(merger, 0, 0);
+      // Right ear
+      var oR = c.createOscillator(); var gR = c.createGain();
+      oR.type = 'sine'; oR.frequency.value = baseFreq + (beatHz || 4);
+      gR.gain.setValueAtTime((vol || 0.15) * _vol, c.currentTime);
+      gR.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      oR.connect(gR); gR.connect(merger, 0, 1);
+      merger.connect(c.destination);
+      oL.start(); oR.start();
+      oL.stop(c.currentTime + dur); oR.stop(c.currentTime + dur);
+    } catch(e) {}
+  }
+
+  // Filtered tone with optional reverb send
+  function fTone(freq, dur, type, vol, rampTo, useReverb, pan) {
+    try {
+      var c = ctx();
+      var o = c.createOscillator();
+      var g = c.createGain();
+      var f = c.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 3000; f.Q.value = 2;
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, c.currentTime);
+      if (rampTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, rampTo), c.currentTime + dur);
+      g.gain.setValueAtTime(Math.min((vol || 0.3) * _vol, 1), c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.connect(f);
+      if (pan !== undefined) {
+        var p = c.createStereoPanner(); p.pan.value = pan;
+        f.connect(p); p.connect(g);
+      } else { f.connect(g); }
+      g.connect(c.destination);
+      if (useReverb && _convolver) { var gR = c.createGain(); gR.gain.value = 0.3; g.connect(gR); gR.connect(_convolver); }
+      o.start(); o.stop(c.currentTime + dur);
+    } catch(e) {}
+  }
+
+  // Filtered noise burst (whoosh, explosion, etc.)
+  function fNoise(dur, vol, hiCut, pan) {
+    try {
+      var c = ctx();
+      var len = c.sampleRate * dur;
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      var src = c.createBufferSource(); src.buffer = buf;
+      var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hiCut || 2000;
+      var g = c.createGain();
+      g.gain.setValueAtTime(Math.min((vol || 0.2) * _vol, 1), c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      src.connect(f);
+      if (pan !== undefined) {
+        var p = c.createStereoPanner(); p.pan.value = pan;
+        f.connect(p); p.connect(g);
+      } else { f.connect(g); }
+      g.connect(c.destination);
+      if (_convolver) { var gR = c.createGain(); gR.gain.value = 0.15; g.connect(gR); gR.connect(_convolver); }
+      src.start(); src.stop(c.currentTime + dur);
+    } catch(e) {}
+  }
+
+  return {
+    // ── Game SFX ──────────────────────────────────
+    // Player shoot: soft filtered pulse with stereo width
+    shoot: function() {
+      fTone(1200, 0.07, 'sine', 0.25, 600, false, (Math.random()-0.5)*0.4);
+      fTone(800, 0.05, 'triangle', 0.15, 400, false);
+    },
+    // Special / spread shot: deeper, wider, reverbed
+    shootBig: function() {
+      fTone(400, 0.2, 'sawtooth', 0.3, 120, true, -0.3);
+      fTone(420, 0.2, 'sawtooth', 0.3, 125, true, 0.3);
+      fNoise(0.08, 0.15, 4000);
+    },
+    // Enemy/asteroid hit: metallic tap
+    hit: function() {
+      fTone(600, 0.06, 'square', 0.2, 200, false, (Math.random()-0.5)*0.6);
+      fNoise(0.04, 0.1, 3000);
+    },
+    // Enemy destroyed: satisfying burst + binaural shimmer
+    kill: function() {
+      fTone(800, 0.12, 'sine', 0.3, 200, true);
+      fNoise(0.15, 0.2, 2500, (Math.random()-0.5)*0.5);
+      binaural(300, 8, 0.3, 0.08);
+    },
+    // Player hit: low rumble + warning
+    playerHit: function() {
+      fTone(150, 0.25, 'sawtooth', 0.4, 40, true);
+      fNoise(0.2, 0.3, 800);
+      binaural(100, 6, 0.4, 0.12);
+    },
+    // Player death: descending binaural + noise wash
+    death: function() {
+      fTone(300, 0.5, 'sawtooth', 0.4, 30, true);
+      fNoise(0.6, 0.3, 600);
+      binaural(200, 3, 1.2, 0.15);
+      setTimeout(function(){ fTone(80, 0.8, 'sine', 0.3, 20, true); }, 300);
+    },
+    // Boss/big explosion: deep sub + noise + shake feel
+    explode: function() {
+      fTone(60, 0.5, 'sine', 0.5, 20, true);
+      fTone(120, 0.3, 'sawtooth', 0.3, 30, true);
+      fNoise(0.4, 0.4, 1500);
+      fNoise(0.2, 0.2, 5000, -0.5);
+      fNoise(0.2, 0.2, 5000, 0.5);
+      binaural(80, 4, 0.6, 0.1);
+    },
+    // Powerup: ascending binaural chime
+    powerup: function() {
+      [400, 530, 660, 800].forEach(function(f, i) {
+        setTimeout(function(){ fTone(f, 0.15, 'sine', 0.25, f*1.2, true); }, i * 55);
+      });
+      binaural(440, 6, 0.5, 0.1);
+    },
+    // Wave complete: ethereal ascending arpeggio
+    waveUp: function() {
+      [330, 440, 550, 660, 880].forEach(function(f, i) {
+        setTimeout(function(){
+          fTone(f, 0.25, 'sine', 0.2, f*1.1, true, (i/4)-0.5);
+        }, i * 90);
+      });
+      binaural(220, 8, 1.0, 0.12);
+    },
+    // Goal met / unlock: triumphant binaural fanfare
+    goalMet: function() {
+      [440, 550, 660, 880, 1100, 1320].forEach(function(f, i) {
+        setTimeout(function(){
+          fTone(f, 0.3, 'sine', 0.25, f*0.95, true, (i%2===0)?-0.3:0.3);
+          if (i % 2 === 0) binaural(f/2, 6, 0.4, 0.08);
+        }, i * 100);
+      });
+      setTimeout(function(){ binaural(220, 10, 1.5, 0.15); }, 400);
+    },
+    // Button click: soft UI tap
+    click: function() { fTone(1000, 0.04, 'sine', 0.2); fTone(1500, 0.03, 'sine', 0.1); },
+    // Skip bar / notification
+    notify: function() {
+      fTone(660, 0.1, 'sine', 0.2, 880, true);
+      setTimeout(function(){ fTone(880, 0.15, 'sine', 0.2, 1100, true); }, 80);
+      binaural(440, 4, 0.3, 0.08);
+    },
+    // ── Ambient drone — starts on game begin, stops on end ──
+    startAmbient: function() {
+      try {
+        if (_ambient) return;
+        var c = ctx();
+        _ambient = {};
+        // Sub bass drone
+        var o1 = c.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
+        var g1 = c.createGain(); g1.gain.value = 0.06 * _vol;
+        o1.connect(g1); g1.connect(c.destination);
+        // Binaural layer: theta wave (6Hz) for focus
+        var oL = c.createOscillator(); oL.type = 'sine'; oL.frequency.value = 174;
+        var oR = c.createOscillator(); oR.type = 'sine'; oR.frequency.value = 180;
+        var gL = c.createGain(); gL.gain.value = 0.04 * _vol;
+        var gR = c.createGain(); gR.gain.value = 0.04 * _vol;
+        var merger = c.createChannelMerger(2);
+        oL.connect(gL); gL.connect(merger, 0, 0);
+        oR.connect(gR); gR.connect(merger, 0, 1);
+        merger.connect(c.destination);
+        // Slow LFO on sub drone for movement
+        var lfo = c.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.15;
+        var lfoG = c.createGain(); lfoG.gain.value = 8;
+        lfo.connect(lfoG); lfoG.connect(o1.frequency);
+        o1.start(); oL.start(); oR.start(); lfo.start();
+        _ambient = { nodes: [o1, oL, oR, lfo], gains: [g1, gL, gR] };
+      } catch(e) {}
+    },
+    stopAmbient: function() {
+      try {
+        if (_ambient && _ambient.nodes) {
+          _ambient.nodes.forEach(function(n) { try { n.stop(); } catch(e) {} });
+          _ambient = null;
+        }
+      } catch(e) {}
+    },
+  };
+})();
+
+// ================================================================
+// Code Validation — secrets are split/assembled at runtime.
+// Do not store full secret strings in source. See tools/ for generators.
+// ================================================================
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+// Secrets assembled from fragments — harder to grep/steal from source or DevTools
+// 1UP community codes
+const _s1 = ['3way', 'mushmon', 'vik', '2026'];
+const SECRET_1UP = _s1.join('-');
+// VIK commercial product keys
+const _s2 = ['bigvik', 'product', '2026'];
+const SECRET_VIK = _s2.join('-');
+// Clean up fragments so they don't linger in memory as named vars
+// (reassign to prevent trivial console enumeration)
+_s1.fill(''); _s2.fill('');
+
+// Session scaling: 500pts = 60min base, +10min per additional 500 pts
+const BASE_MS   = 60 * 60 * 1000;
+const EXTRA_MS  = 10 * 60 * 1000;
+const YEAR_MS   = 365 * 24 * 60 * 60 * 1000;
+
+function djb2(str) {
+  var h = 5381;
+  for (var i = 0; i < str.length; i++) {
+    h = ((h << 5) + h) + str.charCodeAt(i);
+    h = h & 0xFFFFFFFF;
+  }
+  return h >>> 0;
+}
+function makeSuffix(prefix, secret) {
+  var h = djb2(prefix + secret), s = '';
+  for (var i = 0; i < 4; i++) { s += CHARS[h % CHARS.length]; h = Math.floor(h / CHARS.length); }
+  return s;
+}
+
+// Validate 1UP-XXXX-XXXX
+function validate1UP(code) {
+  var parts = code.toUpperCase().trim().split('-');
+  if (parts.length !== 3 || parts[0] !== '1UP' || parts[1].length !== 4 || parts[2].length !== 4) return false;
+  return makeSuffix(parts[1], SECRET_1UP) === parts[2];
+}
+// Validate VIK-XXXX-XXXX
+function validateVIK(code) {
+  var parts = code.toUpperCase().trim().split('-');
+  if (parts.length !== 3 || parts[0] !== 'VIK' || parts[1].length !== 4 || parts[2].length !== 4) return false;
+  return makeSuffix(parts[1], SECRET_VIK) === parts[2];
+}
+
+function isCodeUsed(code) {
+  try { return JSON.parse(localStorage.getItem('bv_used_codes') || '[]').indexOf(code.toUpperCase()) > -1; }
+  catch (_) { return false; }
+}
+function markCodeUsed(code) {
+  try {
+    var used = JSON.parse(localStorage.getItem('bv_used_codes') || '[]');
+    if (used.indexOf(code.toUpperCase()) === -1) used.push(code.toUpperCase());
+    localStorage.setItem('bv_used_codes', JSON.stringify(used));
+  } catch (_) {}
+}
+
+// Calculate session duration from score: 750pts = 60min, +10min per extra 500
+function calcSessionMs(score) {
+  var extras = Math.floor(Math.max(0, score - SCORE_GOAL) / 500);
+  return BASE_MS + extras * EXTRA_MS;
+}
+function calcSessionLabel(score) {
+  var ms = calcSessionMs(score);
+  var mins = Math.round(ms / 60000);
+  return mins >= 60 ? (Math.floor(mins/60) + 'hr' + (mins%60 ? ' '+mins%60+'min' : '')) : mins + 'min';
+}
+
+function startSession(ms) {
+  localStorage.setItem('bv_session_expires', String(Date.now() + (ms || BASE_MS)));
+}
+function getMachineType() {
+  return localStorage.getItem('bv_machine_unlock') || null; // null | '1up' | 'product'
+}
+function activateMachine(type, code) {
+  localStorage.setItem('bv_machine_unlock', type);
+  if (code) localStorage.setItem('bv_machine_code', code.toUpperCase());
+}
+
+// ── Gate flow on load ────────────────────────────────────────
+(function initGate() {
+  var exp  = parseInt(localStorage.getItem('bv_session_expires') || '0');
+  var type = getMachineType();
+
+  // Valid session → skip everything
+  if (Date.now() < exp) { window.location.replace('index.html'); return; }
+
+  // Product key machine → renew 1yr session immediately, no game needed
+  if (type === 'product') {
+    startSession(YEAR_MS);
+    window.location.replace('index.html');
+    return;
+  }
+  // 1UP code machine or no machine → game required
+})();
+
+// ================================================================
+// SPACE INVADERS — Vanilla Canvas
+// ================================================================
+const GW = 780, GH = 460;
+const SCORE_GOAL = 750;
+
+// ── ANALYTICS TRACKING ──────────────────────────────────────────
+var _BV_TRACK_URL = 'https://1up-stats.vercel.app/api/bigvik-track';
+function bvTrack(evt) {
+  try {
+    evt.ts = new Date().toISOString();
+    evt.ua = navigator.userAgent.substring(0, 120);
+    fetch(_BV_TRACK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(evt),
+      keepalive: true
+    }).catch(function() { /* silent — never block game */ });
+  } catch(e) { /* silent */ }
+}
+
+const canvas = document.getElementById('gameCanvas');
+const ctx    = canvas.getContext('2d');
+
+// v2.4.2: Expose shared constants and objects for game2.js (runs in its own IIFE)
+window.GW = GW; window.GH = GH; window.SCORE_GOAL = SCORE_GOAL;
+
+// ── Input ─────────────────────────────────────────────────────
+const keys = {};
+window.keys = keys; // v2.4.2: expose for game2.js
+window.addEventListener('keydown', e => { keys[e.code] = true;  e.preventDefault(); });
+window.addEventListener('keyup',   e => { keys[e.code] = false; });
+
+// ── Game state ────────────────────────────────────────────────
+let G = null; // game object, reset on retry
+
+function createGame() {
+  return {
+    state:     'playing', // 'playing' | 'gameover' | 'goalmet'
+    score:     0,
+    wave:      1,
+    goalMet:   false,
+    lastTime:  0,
+    lastFired: 0,
+    player: {
+      x: GW / 2 - 20, y: GH - 55,
+      w: 40, h: 40,
+      hp: 3, maxHp: 3,
+      weapon: 'normal',
+      // Shield: hit-based (absorbs N hits then breaks)
+      shieldHp: 0,       // current hits remaining
+      shieldBase: 5,      // base max hits
+      shieldStacks: 0,    // times collected — max grows +1 per stack
+      // Weapon boost: time-based (30s base)
+      weaponExpires: 0,   // timestamp when weapon reverts to normal
+      weaponBase: 30000,  // 30s
+      weaponStacks: 0,    // times collected — duration grows +5s per stack
+      // Speed boost: time-based (30s base)
+      speedMult: 1,
+      speedExpires: 0,
+      speedBase: 30000,
+      speedStacks: 0,
+    },
+    aliens:    [],
+    bullets:   [],
+    powerups:  [],
+    particles: [],
+  };
+}
+
+// ── Entity helpers ────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2);
+const collides = (a, b) =>
+  a.x < b.x + b.w && a.x + a.w > b.x &&
+  a.y < b.y + b.h && a.y + a.h > b.y;
+
+// ── Wave spawner ──────────────────────────────────────────────
+function spawnWave(w) {
+  const rows = Math.min(3 + Math.floor(w / 2), 6);
+  const cols = Math.min(6 + Math.floor(w / 2), 10);
+  const aliens = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      let type = 'basic', hp = 1, pts = 10, aw = 30, ah = 30;
+      if (w > 2 && r === 0)              { type = 'tank';  hp = 3; pts = 30; aw = 40; ah = 40; }
+      else if (w > 3 && c % 2 === 0 && r > 0) { type = 'fast';  hp = 1; pts = 20; }
+      aliens.push({
+        id: uid(), type, hp, pts,
+        x: 80 + c * (GW < 500 ? 55 : 62),
+        y: 30 + r * 50,
+        w: aw, h: ah,
+        sinOff: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+  return aliens;
+}
+
+// ── Powerup spawn ─────────────────────────────────────────────
+const PU_TYPES = ['heal', 'shield', 'rapid', 'spread', 'speed'];
+const PU_COLORS = { heal: '#00ff66', shield: '#00d4ff', rapid: '#ff8800', spread: '#ff44ff', speed: '#ffee00' };
+const PU_LABELS = { heal: '+HP', shield: 'SH', rapid: 'RF', spread: 'SP', speed: 'SPD' };
+// Dynamic enemy colors by wave — each wave tier shifts the palette
+function alienPalette(wave) {
+  var palettes = [
+    { basic: '#ff44ff', tank: '#ff2222', fast: '#ffee00' },   // waves 1-2: magenta, red, yellow
+    { basic: '#00ddff', tank: '#ff8800', fast: '#44ff44' },   // waves 3-4: cyan, orange, lime
+    { basic: '#d4a843', tank: '#aa44ff', fast: '#ffffff' },   // waves 5-6: gold, purple, white
+    { basic: '#ff4488', tank: '#00e599', fast: '#ffaa44' },   // waves 7+: pink, teal, amber
+  ];
+  var idx = Math.min(Math.floor((wave - 1) / 2), palettes.length - 1);
+  return palettes[idx];
+}
+function maybePowerup(x, y) {
+  if (Math.random() > 0.15) return null;
+  return { id: uid(), type: PU_TYPES[Math.floor(Math.random() * PU_TYPES.length)],
+           x, y, w: 20, h: 20, vy: 2 };
+}
+
+// ── Particles ─────────────────────────────────────────────────
+function burst(g, x, y, col, n) {
+  n = n || 10;
+  for (let i = 0; i < n; i++) {
+    g.particles.push({ id: uid(), x, y,
+      vx: (Math.random() - 0.5) * 10,
+      vy: (Math.random() - 0.5) * 10,
+      life: 0, maxLife: 20 + Math.random() * 20, col });
+  }
+}
+
+// ── Update ────────────────────────────────────────────────────
+const FIRE_RATE = 260;
+const P_SPEED = 5;
+const B_SPEED = 7;
+const A_SPEED = 0.8;
+
+function update(g, now, dt) {
+  const p = g.player;
+
+  // Wave completion
+  if (g.aliens.length === 0) {
+    g.wave++;
+    sfx.waveUp();
+    g.aliens = spawnWave(g.wave);
+  }
+
+  // Player movement
+  const spd = P_SPEED * p.speedMult;
+  if ((keys['ArrowLeft']  || keys['KeyA']) && p.x > 0)           p.x -= spd;
+  if ((keys['ArrowRight'] || keys['KeyD']) && p.x < GW - p.w)   p.x += spd;
+
+  // Player shoot
+  const fireRate = p.weapon === 'rapid' ? FIRE_RATE / 2 : FIRE_RATE;
+  if ((keys['Space'] || keys['ArrowUp'] || keys['KeyW']) && now - g.lastFired > fireRate) {
+    g.lastFired = now;
+    if (p.weapon === 'spread') {
+      sfx.shootBig();
+      [[-2, -B_SPEED], [0, -B_SPEED], [2, -B_SPEED]].forEach(([vx, vy]) =>
+        g.bullets.push({ id: uid(), x: p.x + p.w/2 - 4, y: p.y, w: 8, h: 16, vx, vy, player: true, type: 'spread' }));
+    } else {
+      sfx.shoot();
+      g.bullets.push({ id: uid(), x: p.x + p.w/2 - 4, y: p.y, w: 8, h: 16, vx: 0, vy: -B_SPEED, player: true, type: p.weapon });
+    }
+  }
+
+  // Expire powerup effects — shield is hit-based, weapon/speed are time-based
+  if (p.weapon !== 'normal' && now > p.weaponExpires) { p.weapon = 'normal'; }
+  if (p.speedMult > 1 && now > p.speedExpires) { p.speedMult = 1; }
+
+  // Alien movement + shooting
+  let lowestY = 0;
+  const aSpeedMult = 1 + g.wave * 0.06; // Sprint 29: was 0.1 — too aggressive at wave 3+
+  const dir = Math.sin(now / 1000) > 0 ? 1 : -1;
+  g.aliens.forEach(a => {
+    if (a.type === 'fast') {
+      a.x += Math.sin(now / 500 + a.sinOff) * 3;
+      a.y += A_SPEED * aSpeedMult * 1.5;
+    } else {
+      a.x += dir * A_SPEED * aSpeedMult;
+      if (Math.random() < 0.008) a.y += 10;
+    }
+    if (a.y > lowestY) lowestY = a.y;
+    // Alien shoots
+    if (Math.random() < 0.0014 * g.wave) {
+      {
+        // Fire varies by alien type
+        var bw = 6, bh = 12, bvy = B_SPEED * 0.65, btype = a.type;
+        if (a.type === 'tank') { bw = 8; bh = 14; bvy = B_SPEED * 0.55; }
+        else if (a.type === 'fast') { bw = 4; bh = 10; bvy = B_SPEED * 0.8; }
+        g.bullets.push({ id: uid(), x: a.x + a.w/2 - bw/2, y: a.y + a.h, w: bw, h: bh, vx: 0, vy: bvy, player: false, type: btype });
+      }
+    }
+  });
+  if (lowestY > GH - 90) {
+      // Sprint 29: aliens landing = reset to top, no penalty (player dies from hits only)
+      g.aliens.forEach(function(a) { a.y = Math.random() * 60; });
+    }
+
+  // Bullet movement
+  g.bullets.forEach(b => { b.x += b.vx; b.y += b.vy; });
+  g.bullets = g.bullets.filter(b => b.y > -60 && b.y < GH + 60 && b.x > -60 && b.x < GW + 60);
+
+  // Powerup movement
+  g.powerups.forEach(pu => { pu.y += pu.vy; });
+  g.powerups = g.powerups.filter(pu => pu.y < GH);
+
+  // Particle update
+  g.particles.forEach(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.94; pt.vy *= 0.94; pt.life++; });
+  g.particles = g.particles.filter(pt => pt.life < pt.maxLife);
+
+  // Collision: player bullets vs aliens
+  var pal = alienPalette(g.wave);
+  const dead = new Set();
+  g.bullets.forEach(b => {
+    if (!b.player) return;
+    g.aliens.forEach(a => {
+      if (dead.has(a.id)) return;
+      if (!collides(b, a)) return;
+      if (b.type !== 'laser') b.del = true;
+      a.hp--;
+      sfx.hit();
+      burst(g, b.x, b.y, '#fff', 5);
+      if (a.hp <= 0) {
+        dead.add(a.id);
+        g.score += a.pts;
+        sfx.kill();
+        burst(g, a.x + a.w/2, a.y + a.h/2, a.type === 'tank' ? pal.tank : a.type === 'fast' ? pal.fast : pal.basic, 18);
+        const pu = maybePowerup(a.x, a.y);
+        if (pu) g.powerups.push(pu);
+        if (!g.goalMet && g.score >= SCORE_GOAL) {
+          g.goalMet = true;
+          sfx.goalMet();
+          // Show skip button — game keeps running until player dies
+          var sb = document.getElementById('skipBar');
+          sb.classList.remove('hidden');
+          document.getElementById('skipLabel').textContent =
+            '● ' + calcSessionLabel(g.score).toUpperCase() + ' EARNED — KEEP PLAYING OR SKIP';
+        }
+      }
+    });
+  });
+  g.aliens  = g.aliens.filter(a => !dead.has(a.id));
+  g.bullets = g.bullets.filter(b => !b.del);
+
+  // Collision: alien bullets vs player
+  g.bullets.forEach(b => {
+    if (b.player) return;
+    if (!collides(b, p)) return;
+    b.del = true;
+    if (p.shieldHp > 0) { p.shieldHp--; sfx.hit(); burst(g, b.x, b.y, '#0ff', 12); return; }
+    p.hp--;
+    sfx.playerHit();
+    burst(g, p.x + p.w/2, p.y + p.h/2, '#f00', 28);
+    if (p.hp <= 0) { sfx.death(); endGame(g, 'player_dead'); }
+  });
+  g.bullets = g.bullets.filter(b => !b.del);
+
+  // Powerup pickup
+  g.powerups.forEach(pu => {
+    if (!collides(pu, p)) return;
+    pu.del = true;
+    sfx.powerup();
+    burst(g, p.x + p.w/2, p.y, '#ff0', 16);
+    switch (pu.type) {
+      case 'heal':
+        p.hp = Math.min(p.hp + 1, p.maxHp);
+        break;
+      case 'shield':
+        p.shieldStacks++;
+        p.shieldHp = p.shieldBase + p.shieldStacks; // grows +1 max per collection
+        break;
+      case 'rapid':
+        p.weaponStacks++;
+        p.weapon = 'rapid';
+        p.weaponExpires = now + p.weaponBase + (p.weaponStacks - 1) * 5000;
+        break;
+      case 'spread':
+        p.weaponStacks++;
+        p.weapon = 'spread';
+        p.weaponExpires = now + p.weaponBase + (p.weaponStacks - 1) * 5000;
+        break;
+      case 'speed':
+        p.speedStacks++;
+        p.speedMult = 1.5;
+        p.speedExpires = now + p.speedBase + (p.speedStacks - 1) * 5000;
+        break;
+    }
+  });
+  g.powerups = g.powerups.filter(pu => !pu.del);
+}
+
+function endGame(g, reason) {
+  g.state = 'gameover';
+  sfx.stopAmbient();
+}
+
+// ── Draw ──────────────────────────────────────────────────────
+function drawStars(t) {
+  // Static star field seeded by index
+  if (!drawStars._stars) {
+    drawStars._stars = Array.from({length: 80}, () => ({
+      x: Math.random() * GW, y: Math.random() * GH,
+      r: Math.random() * 1.5 + 0.3,
+      a: Math.random()
+    }));
+  }
+  ctx.save();
+  drawStars._stars.forEach(s => {
+    ctx.globalAlpha = 0.2 + s.a * 0.4 * Math.abs(Math.sin(t/1200 + s.x));
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function draw(g, now) {
+  ctx.clearRect(0, 0, GW, GH);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, GW, GH);
+  drawStars(now);
+
+  const p = g.player;
+
+  // Player ship
+  ctx.save();
+  ctx.shadowBlur = 12; ctx.shadowColor = '#6c2fff';
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.moveTo(p.x + p.w/2, p.y);
+  ctx.lineTo(p.x + p.w, p.y + p.h);
+  ctx.lineTo(p.x + p.w/2, p.y + p.h - 8);
+  ctx.lineTo(p.x, p.y + p.h);
+  ctx.closePath();
+  ctx.fill();
+  // Engine glow
+  ctx.shadowColor = '#0ff';
+  ctx.fillStyle = '#0ff';
+  ctx.fillRect(p.x + p.w/2 - 4, p.y + p.h - 4, 8, 4 + Math.random() * 8);
+  ctx.restore();
+
+  // Shield ring with hit counter
+  if (p.shieldHp > 0) {
+    ctx.save();
+    var shMax = p.shieldBase + p.shieldStacks;
+    var shPct = p.shieldHp / shMax;
+    ctx.strokeStyle = 'rgba(0,212,255,' + Math.max(0.3, shPct) + ')';
+    ctx.lineWidth = 2 + shPct * 2;
+    ctx.shadowBlur = 8 + shPct * 8; ctx.shadowColor = '#0ff';
+    ctx.beginPath();
+    ctx.arc(p.x + p.w/2, p.y + p.h/2, p.w * 0.8, 0, Math.PI*2);
+    ctx.stroke();
+    // Shield HP text
+    ctx.fillStyle = '#0ff'; ctx.shadowBlur = 0;
+    ctx.font = 'bold 9px Space Mono'; ctx.textAlign = 'center';
+    ctx.fillText(p.shieldHp + '/' + shMax, p.x + p.w/2, p.y - 8);
+    ctx.restore();
+  }
+
+  // Aliens — dynamic colors by wave
+  var pal = alienPalette(g.wave);
+  g.aliens.forEach(a => {
+    var col = a.type === 'tank' ? pal.tank : a.type === 'fast' ? pal.fast : pal.basic;
+    ctx.save();
+    ctx.fillStyle = col;
+    ctx.shadowBlur = 6; ctx.shadowColor = col;
+    // Body shape varies by type
+    if (a.type === 'tank') {
+      // Tank: rounded heavy block
+      ctx.beginPath();
+      ctx.moveTo(a.x + 4, a.y); ctx.lineTo(a.x + a.w - 4, a.y);
+      ctx.quadraticCurveTo(a.x + a.w, a.y, a.x + a.w, a.y + 4);
+      ctx.lineTo(a.x + a.w, a.y + a.h - 4);
+      ctx.quadraticCurveTo(a.x + a.w, a.y + a.h, a.x + a.w - 4, a.y + a.h);
+      ctx.lineTo(a.x + 4, a.y + a.h);
+      ctx.quadraticCurveTo(a.x, a.y + a.h, a.x, a.y + a.h - 4);
+      ctx.lineTo(a.x, a.y + 4);
+      ctx.quadraticCurveTo(a.x, a.y, a.x + 4, a.y);
+      ctx.fill();
+    } else if (a.type === 'fast') {
+      // Fast: diamond/arrow shape
+      ctx.beginPath();
+      ctx.moveTo(a.x + a.w/2, a.y);
+      ctx.lineTo(a.x + a.w, a.y + a.h*0.6);
+      ctx.lineTo(a.x + a.w/2, a.y + a.h);
+      ctx.lineTo(a.x, a.y + a.h*0.6);
+      ctx.closePath(); ctx.fill();
+    } else {
+      // Basic: classic invader block
+      ctx.fillRect(a.x, a.y, a.w, a.h);
+    }
+    // Eyes
+    ctx.fillStyle = '#000'; ctx.shadowBlur = 0;
+    ctx.fillRect(a.x + a.w*0.2, a.y + a.h*0.25, a.w*0.18, a.h*0.18);
+    ctx.fillRect(a.x + a.w*0.58, a.y + a.h*0.25, a.w*0.18, a.h*0.18);
+    // Eye glow dots
+    ctx.fillStyle = col;
+    ctx.fillRect(a.x + a.w*0.24, a.y + a.h*0.28, 3, 3);
+    ctx.fillRect(a.x + a.w*0.62, a.y + a.h*0.28, 3, 3);
+    ctx.restore();
+    // HP pips for tanks
+    if (a.type === 'tank' && a.hp > 1) {
+      ctx.fillStyle = pal.tank;
+      for (let i = 0; i < a.hp - 1; i++) ctx.fillRect(a.x + 4 + i*6, a.y - 5, 4, 3);
+    }
+  });
+
+  // Bullets — colored by type with trail effects
+  var pal2 = alienPalette(g.wave);
+  g.bullets.forEach(b => {
+    ctx.save();
+    if (b.player) {
+      ctx.fillStyle = b.type === 'spread' ? '#0ff' : b.type === 'rapid' ? '#ff8800' : '#fff';
+      ctx.shadowBlur = 10; ctx.shadowColor = ctx.fillStyle;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      // Trail
+      ctx.globalAlpha = 0.3;
+      ctx.fillRect(b.x + 1, b.y + b.h, b.w - 2, 6);
+      ctx.globalAlpha = 1;
+    } else {
+      // Enemy bullets colored by alien type
+      var bcol = b.type === 'tank' ? pal2.tank : b.type === 'fast' ? pal2.fast : '#f44';
+      ctx.fillStyle = bcol;
+      ctx.shadowBlur = 8; ctx.shadowColor = bcol;
+      if (b.type === 'tank') {
+        // Tank: big glowing orb
+        ctx.beginPath();
+        ctx.arc(b.x + b.w/2, b.y + b.h/2, b.w/2 + 1, 0, Math.PI*2);
+        ctx.fill();
+      } else if (b.type === 'fast') {
+        // Fast: thin dart
+        ctx.fillRect(b.x + 1, b.y, b.w - 2, b.h);
+      } else {
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+      }
+      // Trail
+      ctx.globalAlpha = 0.2;
+      ctx.fillRect(b.x + 1, b.y - 4, b.w - 2, 4);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  });
+
+  // Powerups — color-coded by type with labels
+  g.powerups.forEach(pu => {
+    var pcol = PU_COLORS[pu.type] || '#0f0';
+    var plbl = PU_LABELS[pu.type] || '?';
+    ctx.save();
+    // Outer glow ring
+    ctx.strokeStyle = pcol; ctx.lineWidth = 2;
+    ctx.shadowBlur = 16; ctx.shadowColor = pcol;
+    ctx.beginPath();
+    ctx.arc(pu.x + pu.w/2, pu.y + pu.h/2, pu.w/2 + 2, 0, Math.PI*2);
+    ctx.stroke();
+    // Inner filled circle
+    ctx.fillStyle = pcol; ctx.shadowBlur = 10;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.arc(pu.x + pu.w/2, pu.y + pu.h/2, pu.w/2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Label
+    ctx.fillStyle = '#000'; ctx.shadowBlur = 0;
+    ctx.font = 'bold 8px Space Mono';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(plbl, pu.x + pu.w/2, pu.y + pu.h/2);
+    ctx.restore();
+  });
+
+  // Particles
+  g.particles.forEach(pt => {
+    ctx.globalAlpha = 1 - pt.life / pt.maxLife;
+    ctx.fillStyle = pt.col;
+    ctx.fillRect(pt.x, pt.y, 3, 3);
+  });
+  ctx.globalAlpha = 1;
+
+  // Energy bars — shield, weapon boost, speed boost
+  var barX = 10, barY = 10, barW = 100, barH = 6, barGap = 12;
+  // Shield bar (hit-based)
+  if (p.shieldHp > 0) {
+    var shMax = p.shieldBase + p.shieldStacks;
+    var shPct = p.shieldHp / shMax;
+    ctx.fillStyle = '#111'; ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#00d4ff'; ctx.fillRect(barX, barY, barW * shPct, barH);
+    ctx.fillStyle = '#00d4ff'; ctx.font = '8px Space Mono'; ctx.textAlign = 'left';
+    ctx.fillText('SH ' + p.shieldHp + '/' + shMax, barX + barW + 6, barY + 6);
+    barY += barGap;
+  }
+  // Weapon bar (time-based)
+  if (p.weapon !== 'normal' && p.weaponExpires > now) {
+    var wRemain = (p.weaponExpires - now) / 1000;
+    var wTotal = (p.weaponBase + Math.max(0, p.weaponStacks - 1) * 5000) / 1000;
+    var wPct = wRemain / wTotal;
+    var wcol = p.weapon === 'spread' ? '#ff44ff' : '#ff8800';
+    ctx.fillStyle = '#111'; ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = wcol; ctx.fillRect(barX, barY, barW * wPct, barH);
+    ctx.fillStyle = wcol; ctx.font = '8px Space Mono'; ctx.textAlign = 'left';
+    ctx.fillText((p.weapon === 'spread' ? 'SP' : 'RF') + ' ' + Math.ceil(wRemain) + 's', barX + barW + 6, barY + 6);
+    barY += barGap;
+  }
+  // Speed bar (time-based)
+  if (p.speedMult > 1 && p.speedExpires > now) {
+    var sRemain = (p.speedExpires - now) / 1000;
+    var sTotal = (p.speedBase + Math.max(0, p.speedStacks - 1) * 5000) / 1000;
+    var sPct = sRemain / sTotal;
+    ctx.fillStyle = '#111'; ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#ffee00'; ctx.fillRect(barX, barY, barW * sPct, barH);
+    ctx.fillStyle = '#ffee00'; ctx.font = '8px Space Mono'; ctx.textAlign = 'left';
+    ctx.fillText('SPD ' + Math.ceil(sRemain) + 's', barX + barW + 6, barY + 6);
+  }
+
+  // Goal progress bar at bottom
+  const pct = Math.min(1, g.score / SCORE_GOAL);
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, GH - 4, GW, 4);
+  const grad = ctx.createLinearGradient(0,0,GW,0);
+  grad.addColorStop(0, '#6c2fff'); grad.addColorStop(1, '#d4a843');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, GH - 4, GW * pct, 4);
+}
+
+// ── HUD updater ───────────────────────────────────────────────
+function updateHUD(g) {
+  document.getElementById('hudScore').textContent = 'SCORE: ' + String(g.score).padStart(6, '0');
+  document.getElementById('hudGoal').textContent  = g.goalMet ? 'GOAL: ✓ MET!' : 'GOAL: ' + String(SCORE_GOAL).padStart(6, '0');
+  document.getElementById('hudWave').textContent  = 'WAVE ' + g.wave;
+  const hp = g.player;
+  document.getElementById('hudHp').textContent = Array.from({length: hp.maxHp}, (_, i) => i < hp.hp ? '♥' : '♡').join(' ');
+}
+
+// ── Game loop ─────────────────────────────────────────────────
+var _rafId = null; // SPRINT-28 FIX: track RAF id so we can cancel on new game
+function loop(now) {
+  if (!G) return;
+  const dt = now - (G.lastTime || now);
+  G.lastTime = now;
+
+  if (G.state === 'playing') {
+    update(G, now, dt);
+    draw(G, now);
+    updateHUD(G);
+  } else if (G.state === 'gameover') {
+    draw(G, now);
+    updateHUD(G);
+    if (G.goalMet) {
+      // Player survived to goal score — show unlock overlay
+      showGoalMet(G);
+    } else {
+      showGameOver(G);
+    }
+    G.state = 'done';
+  }
+
+  // SPRINT-28 FIX: only schedule next frame if game is still alive
+  if (G && G.state !== 'done') { _rafId = requestAnimationFrame(loop); }
+}
+
+function startGame() {
+  // SPRINT-28 FIX: cancel any running loop before starting fresh
+  if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
+  // Hide all overlays and skip bar
+  ['ovGameOver','ovUnlock','ovSession','skipBar'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  G = createGame();
+  G.aliens = spawnWave(1);
+  sfx.startAmbient();
+  bvTrack({ event: "game_start", game: "invaders" });
+  _rafId = requestAnimationFrame(loop);
+}
+
+// ── Shared score store (set when goal is met) ─────────────────
+var _gateScore = SCORE_GOAL;
+
+// ── Overlay handlers ──────────────────────────────────────────
+function showGameOver(g) {
+  bvTrack({ event: 'game_complete', score: g.score, goalMet: false });
+  var ov  = document.getElementById('ovGameOver');
+  var pct = Math.min(100, Math.round(g.score / SCORE_GOAL * 100));
+  document.getElementById('ovFinalScore').textContent = 'FINAL SCORE: ' + String(g.score).padStart(6,'0');
+  document.getElementById('ovProgress').style.width = pct + '%';
+  document.getElementById('ovProgressLabel').textContent =
+    g.score >= SCORE_GOAL
+      ? 'GOAL REACHED'
+      : g.score + ' / ' + SCORE_GOAL + ' — ' + (SCORE_GOAL - g.score) + ' more needed';
+  ov.classList.remove('hidden');
+}
+
+function showGoalMet(g) {
+  bvTrack({ event: "game_complete", score: g.score, goalMet: true });
+  _gateScore = g.score;
+  var type   = getMachineType();
+  var label  = calcSessionLabel(g.score);
+
+  if (type === '1up') {
+    // Registered 1UP machine — session expired, show quick re-entry overlay
+    var ov = document.getElementById('ovSession');
+    ov.querySelector('p').textContent = 'Score met. Starting your ' + label + ' session…';
+    ov.querySelector('.session-badge').textContent = 'SESSION UNLOCKED · ' + label.toUpperCase();
+    ov.classList.remove('hidden');
+  } else {
+    // No machine or free — show three-tab unlock overlay
+    var ov = document.getElementById('ovUnlock');
+    document.getElementById('ovUnlockTitle').textContent = String(g.score).padStart(6,'0') + ' REACHED!';
+    document.getElementById('timeFree').textContent = label.toUpperCase();
+    ov.classList.remove('hidden');
+  }
+}
+
+// ── Tab switching ─────────────────────────────────────────────
+document.querySelectorAll('.opt-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.opt-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.opt-panel').forEach(function(p) { p.classList.add('hidden'); });
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.remove('hidden');
+  });
+});
+
+// ── Free session handler ───────────────────────────────────────
+document.getElementById('btnFree').addEventListener('click', function() {
+  startSession(calcSessionMs(_gateScore));
+  window.location.replace('index.html');
+});
+
+// ── 1UP Code handler ──────────────────────────────────────────
+var inp1up = document.getElementById('inp1up');
+
+inp1up.addEventListener('input', function(e) {
+  var v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.length > 4) v = v.slice(0, 4) + '-' + v.slice(4, 8);
+  e.target.value = v;
+});
+inp1up.addEventListener('keydown', function(e) {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); submit1UP(); }
+});
+inp1up.addEventListener('keyup', function(e) { e.stopPropagation(); });
+inp1up.addEventListener('keypress', function(e) { e.stopPropagation(); });
+
+document.getElementById('btn1up').addEventListener('click', submit1UP);
+
+function submit1UP() {
+  var raw  = inp1up.value.trim();
+  var clean = raw.replace(/-/g, ''); var code = '1UP-' + clean.slice(0,4) + '-' + clean.slice(4,8);
+  var err  = document.getElementById('err1up');
+
+  if (!validate1UP(code)) {
+    err.textContent = 'Invalid code — format: 1UP-XXXX-XXXX';
+    shakeEl('row1up'); return;
+  }
+  if (isCodeUsed(code)) {
+    err.textContent = 'Code already used on this machine.';
+    shakeEl('row1up'); return;
+  }
+  err.textContent = '';
+  markCodeUsed(code);
+  activateMachine('1up', code);
+  startSession(calcSessionMs(_gateScore));
+  var label = calcSessionLabel(_gateScore);
+  document.getElementById('ovUnlock').innerHTML =
+    '<div style="text-align:center">'
+    + '<div style="font-size:40px;margin-bottom:8px">✓</div>'
+    + '<h2 style="color:#00e599;font-family:Syne,sans-serif;letter-spacing:0.08em">ACTIVATED</h2>'
+    + '<p style="margin-top:10px;color:#9090b8;font-size:13px">1UP code accepted. Machine registered.</p>'
+    + '<div class="session-badge" style="margin-top:14px">SESSION · ' + label.toUpperCase() + '</div>'
+    + '</div>';
+  setTimeout(function() { window.location.replace('index.html'); }, 1400);
+}
+
+// ── VIK Product Key handler ───────────────────────────────────
+var inpVik = document.getElementById('inpVik');
+
+inpVik.addEventListener('input', function(e) {
+  var v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (v.length > 4) v = v.slice(0, 4) + '-' + v.slice(4, 8);
+  e.target.value = v;
+});
+inpVik.addEventListener('keydown', function(e) {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); submitVIK(); }
+});
+inpVik.addEventListener('keyup', function(e) { e.stopPropagation(); });
+inpVik.addEventListener('keypress', function(e) { e.stopPropagation(); });
+
+document.getElementById('btnVik').addEventListener('click', submitVIK);
+
+function submitVIK() {
+  var raw  = inpVik.value.trim();
+  var clean = raw.replace(/-/g, ''); var code = 'VIK-' + clean.slice(0,4) + '-' + clean.slice(4,8);
+  var err  = document.getElementById('errVik');
+
+  if (!validateVIK(code)) {
+    err.textContent = 'Invalid key — format: VIK-XXXX-XXXX';
+    shakeEl('rowVik'); return;
+  }
+  if (isCodeUsed(code)) {
+    err.textContent = 'Key already used on this machine.';
+    shakeEl('rowVik'); return;
+  }
+  err.textContent = '';
+  markCodeUsed(code);
+  activateMachine('product', code);
+  startSession(YEAR_MS);
+  document.getElementById('ovUnlock').innerHTML =
+    '<div style="text-align:center">'
+    + '<div style="font-size:40px;margin-bottom:8px">✓</div>'
+    + '<h2 style="color:#00e599;font-family:Syne,sans-serif;letter-spacing:0.08em">LICENSED</h2>'
+    + '<p style="margin-top:10px;color:#9090b8;font-size:13px">Product key accepted. Machine fully activated.</p>'
+    + '<div class="session-badge" style="margin-top:14px">PRODUCT KEY · ACTIVE</div>'
+    + '</div>';
+  setTimeout(function() { window.location.replace('index.html'); }, 1400);
+}
+
+// ── Session-only enter (1UP return visitor) ───────────────────
+document.getElementById('btnEnter').addEventListener('click', function() {
+  startSession(calcSessionMs(_gateScore));
+  window.location.replace('index.html');
+});
+
+// ── Skip button (shown when goal is met, exits game early) ────
+document.getElementById('btnSkip').addEventListener('click', function() {
+  if (!G || !G.goalMet) return;
+  G.state = 'done'; // stop game loop updates
+  document.getElementById('skipBar').classList.add('hidden');
+  showGoalMet(G);
+});
+
+// ── Retry button — handled by game picker logic at bottom ─────
+
+// ── Shake helper ──────────────────────────────────────────────
+function shakeEl(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+// ── Boot ──────────────────────────────────────────────────────
+// v2.4.1: Game picker — don't auto-start, wait for player choice
+var _selectedGame = null;
+
+// Show picker (game loop not running yet)
+// Draw a static background on canvas so it's not blank
+(function drawIdleCanvas() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, GW, GH);
+  if (!drawStars._stars) {
+    drawStars._stars = Array.from({length: 80}, () => ({
+      x: Math.random() * GW, y: Math.random() * GH,
+      r: Math.random() * 1.5 + 0.3, a: Math.random()
+    }));
+  }
+  drawStars._stars.forEach(function(s) {
+    ctx.globalAlpha = 0.3 + s.a * 0.3;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+})();
+
+document.getElementById('pickGame1').addEventListener('click', function() {
+  sfx.click();
+  _selectedGame = 1;
+  document.getElementById('ovPicker').classList.add('hidden');
+  document.getElementById('controlsHint').textContent = 'A / ← · D / → MOVE · SPACE / ↑ SHOOT · GOAL: 750 pts = 1hr · +10 min per extra 500';
+  startGame();
+});
+
+document.getElementById('pickGame2').addEventListener('click', function() {
+  sfx.click();
+  _selectedGame = 2;
+  document.getElementById('ovPicker').classList.add('hidden');
+  document.getElementById('controlsHint').textContent = 'WASD / ARROWS: 4-axis MOVE · AUTO-FIRE · SPACE: SPECIAL · GOAL: 750 pts = 1hr · +10 min per extra 500';
+  startGame2();
+});
+
+// v2.4.2: Retry returns to game picker so player can choose again
+document.getElementById('btnRetry').addEventListener('click', function() {
+  sfx.click();
+  _selectedGame = null;
+  ['ovGameOver','ovUnlock','ovSession','skipBar'].forEach(function(id) {
+    var el = document.getElementById(id); if (el) el.classList.add('hidden');
+  });
+  document.getElementById('ovPicker').classList.remove('hidden');
+  document.getElementById('controlsHint').textContent = 'GOAL: 750 pts = 1hr \u00a0·\u00a0 +10 min per extra 500 \u00a0·\u00a0 SKIP appears at goal';
+  // Redraw idle starfield
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, GW, GH);
+  drawStars(0);
+});
+
+// ── v2.4.2: Picker code entry logic ─────────────────────────
+var _pickerCodeType = '1up'; // '1up' or 'vik'
+
+document.getElementById('togglePickerCode').addEventListener('click', function() {
+  sfx.click();
+  var panel = document.getElementById('pickerCodePanel');
+  var btn = document.getElementById('togglePickerCode');
+  if (panel.style.display === 'none') {
+    panel.style.display = 'block';
+    btn.textContent = 'HAVE A CODE? ▴';
+    btn.style.color = '#d4a843';
+    document.getElementById('pickerCodeInput').focus();
+  } else {
+    panel.style.display = 'none';
+    btn.textContent = 'HAVE A CODE? ▾';
+    btn.style.color = '#9090b8';
+  }
+});
+
+// Type toggle buttons
+document.querySelectorAll('.pickerTypeBtn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    sfx.click();
+    _pickerCodeType = this.dataset.type;
+    document.querySelectorAll('.pickerTypeBtn').forEach(function(b) {
+      b.style.borderColor = '#252538'; b.style.color = '#9090b8';
+    });
+    this.style.borderColor = '#6c2fff'; this.style.color = '#6c2fff';
+    var pfx = document.getElementById('pickerPfx');
+    var hint = document.getElementById('pickerCodeHint');
+    var inp = document.getElementById('pickerCodeInput');
+    document.getElementById('pickerCodeErr').textContent = '';
+    inp.value = '';
+    if (_pickerCodeType === 'vik') {
+      pfx.textContent = 'VIK–';
+      hint.textContent = 'VIK-XXXX-XXXX · Product key, no game on future visits';
+    } else {
+      pfx.textContent = '1UP–';
+      hint.textContent = '1UP-XXXX-XXXX · Registers machine, game on each visit';
+    }
+    inp.focus();
+  });
+});
+
+// Submit code from picker
+document.getElementById('pickerCodeSubmit').addEventListener('click', function() { submitPickerCode(); });
+document.getElementById('pickerCodeInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); submitPickerCode(); }
+  e.stopPropagation(); // don't trigger game key handlers
+});
+document.getElementById('pickerCodeInput').addEventListener('keyup', function(e) { e.stopPropagation(); });
+
+function submitPickerCode() {
+  var inp = document.getElementById('pickerCodeInput');
+  var err = document.getElementById('pickerCodeErr');
+  var raw = inp.value.trim().toUpperCase();
+  err.textContent = '';
+
+  if (!raw) { err.textContent = 'ENTER A CODE'; shakeEl(inp.parentElement); return; }
+
+  // Build full code with prefix
+  var fullCode = (_pickerCodeType === 'vik' ? 'VIK-' : '1UP-') + raw;
+
+  if (_pickerCodeType === 'vik') {
+    if (!validateVIK(fullCode)) { err.textContent = 'INVALID PRODUCT KEY'; shakeEl(inp.parentElement); return; }
+    if (isCodeUsed(fullCode)) { err.textContent = 'KEY ALREADY USED'; shakeEl(inp.parentElement); return; }
+    sfx.goalMet();
+    markCodeUsed(fullCode);
+    activateMachine('product', fullCode);
+    startSession(YEAR_MS);
+    err.style.color = '#00e599';
+    err.textContent = '✓ PRODUCT KEY ACTIVATED — LAUNCHING…';
+    setTimeout(function() { window.location.replace('index.html'); }, 1200);
+  } else {
+    if (!validate1UP(fullCode)) { err.textContent = 'INVALID 1UP CODE'; shakeEl(inp.parentElement); return; }
+    if (isCodeUsed(fullCode)) { err.textContent = 'CODE ALREADY USED'; shakeEl(inp.parentElement); return; }
+    sfx.goalMet();
+    markCodeUsed(fullCode);
+    activateMachine('1up', fullCode);
+    startSession(BASE_MS);
+    err.style.color = '#00e599';
+    err.textContent = '✓ 1UP CODE ACTIVATED — LAUNCHING…';
+    setTimeout(function() { window.location.replace('index.html'); }, 1200);
+  }
+}
+</script>
+<!-- v2.4.1: Side-scrolling game engine -->
+<script src="game2.js?v=242"></script>
+
+
+</body>
+</html>

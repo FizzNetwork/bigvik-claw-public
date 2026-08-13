@@ -1,0 +1,95 @@
+{
+  "name": "bigvik-claw",
+  "version": "8.9.143-beta1",
+  "description": "Big Vik Claw (Beta) - Desktop AI by 1UP Media Group",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "sync-plugins": "node sync-plugins.js",
+    "audit": "node audit-loop.js",
+    "predist": "node sync-plugins.js && node scripts/sync-tools.js",
+    "dist": "electron-builder --win --x64",
+    "dist:publish": "electron-builder --win --x64 --publish always",
+    "dist:all": "electron-builder --win --mac --linux --publish never",
+    "sync-tools": "node scripts/sync-tools.js"
+  },
+  "author": {
+    "name": "FizzNetWork.xyz",
+    "url": "https://fizznetwork.xyz"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^41.3.0",
+    "electron-builder": "^26.8.1"
+  },
+  "private": true,
+  "build": {
+    "npmRebuild": false,
+    "appId": "xyz.fizznetwork.bigvikclaw",
+    "productName": "Big Vik Claw (Beta)",
+    "directories": {
+      "output": "dist"
+    },
+    "artifactName": "BigVik Setup v${version}.exe",
+    "files": [
+      "main.js",
+      "viki-shared.js",
+      "preload.js",
+      "app/**/*",
+      "connectors-seed.json",
+      "node_modules/**/*",
+      "plugins.json"
+    ],
+    "asarUnpack": [
+      "app/plugins/social-vik/scheduler/**/*",
+      "app/plugins/bvc-stt-local/bin/**",
+      "app/plugins/bvc-stt-local/models/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "app/vik.ico",
+      "signtoolOptions": {
+        "publisherName": "FizzNetWork.xyz"
+      }
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "app/vik.jpg",
+      "category": "Utility"
+    },
+    "mac": {
+      "target": "dir",
+      "icon": "app/vik.jpg",
+      "category": "public.app-category.productivity"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Big Vik Claw (Beta)",
+      "installerIcon": "app/vik.ico",
+      "uninstallerIcon": "app/vik.ico",
+      "perMachine": false,
+      "differentialPackage": false,
+      "include": "build/installer.nsh"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "FizzNetwork",
+        "repo": "bigvik-claw-releases",
+        "releaseType": "prerelease"
+      }
+    ]
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.95.0",
+    "bip39": "^3.1.0",
+    "electron-updater": "^6.8.3",
+    "ethers": "^6.13.0",
+    "qrcode": "^1.5.4",
+    "typescript": "^5.9.3"
+  }
+}

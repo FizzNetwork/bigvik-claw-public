@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dist-public/
+*.log
+.env
+.env.*
+!.env.example
+
+# Backups / dev artifacts
+*.bak
+*.tmp
+*.b64
+screenshot*.png
+bigvik_batch*.png
+1up-session-logs/
+audits/
+diagnostics/
+_iterations/
+
+# Runtime state
+BigVik.vbs.lock
+electron_out.log
+electron_err.log
+renderer.log
+renderer_debug.log
