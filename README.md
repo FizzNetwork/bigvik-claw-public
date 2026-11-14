@@ -5,7 +5,7 @@ Claude, GPT, Ollama, and OpenRouter behind one interface with a plugin system.
 
 ## Install
 
-Grab the latest signed installer from the **[Releases](https://github.com/FizzNetwork/bigvik-claw/releases)** page.
+Grab the latest signed installer from the **[Releases](https://github.com/FizzNetwork/bigvik-claw-public/releases/latest)** page.
 
 ## Plugins
 
@@ -38,5 +38,5 @@ See [LICENSE](./LICENSE).
 
 ## Support
 
-Issues: https://github.com/FizzNetwork/bigvik-claw/issues
+Issues: https://github.com/FizzNetwork/bigvik-claw-public/issues
 Website: https://claw.viktim.xyz
