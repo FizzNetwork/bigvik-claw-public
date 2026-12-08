@@ -1,0 +1,13 @@
+{
+  "name": "fizznetwork-bvc",
+  "owner": {
+    "name": "FizzNetwork"
+  },
+  "plugins": [
+    {
+      "name": "big-vik-claw",
+      "source": "./integrations/big-vik-claw",
+      "description": "Connect your AI assistant to your locally running Big Vik Claw desktop application."
+    }
+  ]
+}

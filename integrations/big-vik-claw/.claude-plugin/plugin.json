@@ -1,0 +1,16 @@
+{
+  "name": "big-vik-claw",
+  "version": "1.1.1",
+  "description": "Connect your AI assistant to your locally running Big Vik Claw desktop application.",
+  "author": {
+    "name": "FizzNetwork"
+  },
+  "homepage": "https://claw.viktim.xyz",
+  "repository": "https://github.com/FizzNetwork/bigvik-claw-public",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "desktop",
+    "big-vik-claw"
+  ]
+}
